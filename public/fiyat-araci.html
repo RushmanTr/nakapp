@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{if(/[?&]theme=dark/.test(location.search))document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<title>NAKPACK Fiyat Aracı</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Düzen: tek sütun, üstte makine sekmeleri, altında girdiler, sonuç kartı yapışkan değil ama hemen girdilerin altında */
+:root {
+  --bg: #f2f4f7;
+  --card: #ffffff;
+  --fg: #14191f;
+  --muted: #5d6875;
+  --line: #d9dee5;
+  --accent: #1d4ed8;
+  --accent-fg: #ffffff;
+  --warn-bg: #fff4d6;
+  --warn-fg: #6b4a00;
+  --good: #0f7a4a;
+  --field: #f8f9fb;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1318; --card: #181e26; --fg: #e8ecf1; --muted: #9aa5b3; --line: #2b3440;
+    --accent: #6d97ff; --accent-fg: #0b1220; --warn-bg: #3a2f0f; --warn-fg: #f1d48a; --good: #4cc78b; --field: #12171d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1318; --card: #181e26; --fg: #e8ecf1; --muted: #9aa5b3; --line: #2b3440;
+  --accent: #6d97ff; --accent-fg: #0b1220; --warn-bg: #3a2f0f; --warn-fg: #f1d48a; --good: #4cc78b; --field: #12171d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 2px 0 0; font-size: 0.85rem; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--line); padding: 4px; border-radius: 10px; }
+.tabs button { border: 0; background: transparent; color: var(--fg); padding: 10px 6px; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); font-weight: 500; min-width: 0; }
+input[type=number], select {
+  font: inherit; font-size: 16px; color: var(--fg); background: var(--field); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.checks label { flex-direction: row; align-items: center; gap: 8px; color: var(--fg); font-size: 0.88rem; background: var(--field); border: 1px solid var(--line); padding: 9px 10px; border-radius: 8px; }
+.checks input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0; font-weight: 600; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.88rem; }
+details .grid { margin-top: 12px; }
+.result { background: var(--accent); color: var(--accent-fg); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.result .big { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.result .small { opacity: .9; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.rows { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.rows td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rows td:last-child { text-align: right; font-weight: 600; }
+.tbl { overflow-x: auto; }
+.hint { color: var(--muted); font-size: 0.78rem; margin: 0; }
+.ok { color: var(--good); font-weight: 600; }
+[hidden] { display: none !important; }
+</style>
+
+<main>
+  <header>
+    <h1>NAKPACK Fiyat Aracı</h1>
+    <p class="sub">Flekso, ofset ve dijital etiket maliyet modeli. Tutarlar USD.</p>
+  </header>
+  <div class="warn">DENEME modeli, onaylı formül değil. ERP raporlarına göre kurulmuştur (flekso/ofset ±%0,2, dijital ±%0,7). Müşteriye fiyat vermeden önce ERP'de teyit edin.</div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-m="flekso" aria-selected="true">Flekso</button>
+    <button role="tab" data-m="ofset" aria-selected="false">Ofset</button>
+    <button role="tab" data-m="dijital" aria-selected="false">Dijital</button>
+  </div>
+
+  <section class="panel" aria-label="Girdiler">
+    <h2>İş</h2>
+    <div class="grid">
+      <label>Boy (sağdan sola) mm <input id="boy" type="number" inputmode="decimal" value="164"></label>
+      <label>En (yukarıdan aşağı) mm <input id="en" type="number" inputmode="decimal" value="124"></label>
+      <label>Adet <input id="adet" type="number" inputmode="numeric" value="10000"></label>
+      <label>Çarpan <input id="carpan" type="number" inputmode="decimal" step="0.01" value="1"></label>
+      <label>Malzeme
+        <select id="mat">
+          <option value="0.65">PP opak 0,65</option>
+          <option value="0.73" selected>PP silver metalize 0,73</option>
+          <option value="0.47">Kuşe akrilik ("düz kuşe") 0,47</option>
+          <option value="0.55">Kuşe 0,55</option>
+          <option value="0.77" data-uc="1">Ultra clear 0,77</option>
+        </select>
+      </label>
+      <label>Hammadde €/m² <input id="m2" type="number" inputmode="decimal" step="0.01" value="0.73"></label>
+      <label>İş türü
+        <select id="rpt"><option value="0">Yeni iş (klişe + bıçak dahil)</option><option value="1">RPT (klişe ve bıçak 0)</option></select>
+      </label>
+      <label id="bicakWrap">Bıçak
+        <select id="bicak">
+          <option value="manyetik_yeni">Yeni manyetik 20 €</option>
+          <option value="tahta">Tahta 25 €</option>
+          <option value="manyetik">Mevcut bıçak 0 €</option>
+          <option value="manuel">Elle gir (€)</option>
+        </select>
+      </label>
+      <label id="bicakManWrap" hidden>Bıçak tutarı € <input id="bicakMan" type="number" inputmode="decimal" step="0.5" min="0" value="20"></label>
+    </div>
+
+    <h2>Seçenekler</h2>
+    <div id="optFlekso">
+      <label>Lak
+        <select id="lakF">
+          <option value="lak">Tam UV lak (varsayılan)</option>
+          <option value="mat_lak">Mat lak</option>
+          <option value="kismi_mat_lak">Kısmi mat lak</option>
+          <option value="">Lak yok</option>
+        </select>
+      </label>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" data-op="emboss" checked> Emboss</label>
+        <label><input type="checkbox" data-op="selefon"> Selefon (mat/parlak)</label>
+        <label><input type="checkbox" data-op="soft"> Soft touch</label>
+        <label><input type="checkbox" data-op="soguk_yaldiz"> Soğuk yaldız</label>
+        <label><input type="checkbox" data-op="sicak_yaldiz"> Sıcak yaldız</label>
+        <label><input type="checkbox" data-op="tutkala"> Tutkala (iç baskı)</label>
+        <label><input type="checkbox" data-op="yaldiz_ustu_kabartma"> Yaldız üstü kabartma</label>
+      </div>
+    </div>
+    <div id="optOfset" hidden>
+      <label>Lak
+        <select id="lakO"><option value="1">Tam UV lak (varsayılan)</option><option value="0">Lak yok</option></select>
+      </label>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="oEmboss"> Emboss</label>
+        <label><input type="checkbox" id="oYaldiz"> Soğuk yaldız</label>
+      </div>
+      <label style="margin-top:10px">Selefon
+        <select id="oSel"><option value="">Yok</option><option value="mat">Mat / parlak</option><option value="soft">Soft touch</option></select>
+      </label>
+    </div>
+    <div id="optDijital" hidden>
+      <div class="checks">
+        <label><input type="checkbox" id="dEmboss" checked> Emboss (tahmin)</label>
+      </div>
+      <p class="hint">Dijitalde yalnız lak ve emboss'suz iş doğrulandı. Emboss dijital için flekso kurallarından türetildi.</p>
+    </div>
+
+    <details>
+      <summary>Yerleşim ve maliyet ayarları</summary>
+      <div class="grid">
+        <label>Yan yana <input id="yan" type="number" inputmode="numeric"></label>
+        <label>Üretim eni mm <input id="ue" type="number" inputmode="decimal"></label>
+        <label>Boy adımı mm <input id="adim" type="number" inputmode="decimal" step="0.001"></label>
+        <label>Serigraf alt alta <input id="alt" type="number" inputmode="numeric"></label>
+        <label id="nupWrap" hidden>Indigo baskı adedi <input id="nup" type="number" inputmode="numeric"></label>
+        <label>Maks. üretim eni mm <input id="maxw" type="number" inputmode="decimal"></label>
+        <label>Klişe € (4 renk) <input id="klise" type="number" inputmode="decimal"></label>
+        <label>Boya €/m² <input id="boya" type="number" inputmode="decimal" step="0.001"></label>
+        <label>EUR → USD kuru <input id="kur" type="number" inputmode="decimal" step="0.0001" value="1.09966"></label>
+      </div>
+      <p class="hint">Boş bırakılan alanlar otomatik hesaplanır (gri değer). Yazarsanız sizin değeriniz geçer. Klişe tutarı alana göre tahmindir, ERP'de farklı olabilir.</p>
+    </details>
+  </section>
+
+  <section class="result" aria-live="polite">
+    <div class="small" id="title"></div>
+    <div class="big" id="total"></div>
+    <div class="small" id="unit"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Çarpana göre</h2>
+    <div class="tbl">
+      <table class="rows" id="carpanTbl"></table>
+    </div>
+    <h2>Hedef fiyattan çarpan</h2>
+    <div class="grid">
+      <label>Hedef birim fiyat $ <input id="hedef" type="number" inputmode="decimal" step="0.001" value="0.07"></label>
+      <label>Gereken çarpan <input id="hedefOut" readonly></label>
+    </div>
+    <h2>Döküm</h2>
+    <div class="tbl"><table class="rows" id="dokum"></table></div>
+    <div id="notes"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var mode = "flekso";
+  var KUR_DEF = 1.09966;
+
+  var BICAK_F = { tahta: [40, 340, 25], manyetik: [50, 300, 0], manyetik_yeni: [50, 300, 20] };
+  var OPS = {
+    lak: [5, 0, 0, 0.027, 0, 40],
+    kismi_mat_lak: [10, 0, 0, 0.022, 0, 40],
+    mat_lak: [5, 0, 0, 0.044, 0, 40],
+    emboss: [0, 100, 0.02, 0.13, 10, 40],
+    selefon: [10, 50, 0.02, 0.17, 0, 40],
+    soft: [10, 50, 0.02, 0.40, 0, 40],
+    soguk_yaldiz: [10, 50, 0.02, 0.26, 11, 40],
+    sicak_yaldiz: [0, 200, 0.05, 0.75, 21, 40],
+    tutkala: [10, 250, 0.06, 0, 11, 30],
+    yaldiz_ustu_kabartma: [0, 110, 0.02, 0.4418, 10, 40]
+  };
+
+  function r0(x) { return Math.floor(x + 0.5); }
+  function r5(v, adet) { return Math.round(v / adet * 1e5) / 1e5 * adet; }
+  function num(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : null; }
+  function f2(x) { return x.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function f5(x) { return x.toLocaleString("tr-TR", { minimumFractionDigits: 5, maximumFractionDigits: 5 }); }
+  function isUC() { var o = $("mat").selectedOptions[0]; return !!(o && o.dataset.uc); }
+
+  /* ---------- modeller: [makine$, diger$ (1,25 çarpanından önce), döküm, notlar] ---------- */
+  function flekso(p) {
+    var b = p.bicak === "manuel" ? [50, 300, p.bicakEur] : BICAK_F[p.bicak], haz = b[0], sabit = b[1], bicakEur = b[2];
+    var oran = 0.09, hiz = 40, mal = p.m2 + p.boya, kl = p.klise;
+    p.ops.forEach(function (o) {
+      var d = OPS[o];
+      haz += d[0]; sabit += d[1]; oran += d[2]; mal += d[3]; kl += d[4]; hiz = Math.min(hiz, d[5]);
+      if (o === "tutkala") mal += 0.011;
+    });
+    if (p.rpt) { kl = 0; bicakEur = 0; }
+    var net = p.adet / p.yan * p.adim / 1000;
+    var fire = r0(Math.max(sabit + oran * net, 0.10 * net));
+    var m2a = (net + fire) * p.ue / 1000;
+    var mak = (haz + net / hiz) / 60 * 50;
+    var ser = p.adet / (p.alt * p.yan) / 2500 + 10 / 60;
+    if (p.ops.indexOf("yaldiz_ustu_kabartma") >= 0) mak += ser * 35;
+    if (p.ops.indexOf("emboss") >= 0) mak += ser * 35;
+    if (p.ops.indexOf("sicak_yaldiz") >= 0) mak += (p.adet / (4 * p.yan) / 4000 + 20 / 60) * 10;
+    var makine = r0(mak) * p.kur;
+    var netM2 = net * p.ue / 1000;
+    var nak = 7 * Math.max(1, Math.ceil(netM2 / 200));
+    var islem = p.ops.indexOf("yaldiz_ustu_kabartma") >= 0 ? 100 : 0;
+    var malz = m2a * mal * p.kur, klise = kl * p.kur, bic = bicakEur * p.kur, nk = nak * p.kur, isl = islem * p.kur;
+    var diger = malz + klise + bic + nk + isl;
+    return {
+      makine: makine, diger: diger,
+      rows: [["Net uzunluk", f2(net) + " m"], ["Fire", fire + " m"], ["Üretim alanı", f2(m2a) + " m²"],
+             ["Makine", f2(makine) + " $"], ["Malzeme ve boya", f2(malz) + " $"], ["Klişe", f2(klise) + " $"],
+             ["Bıçak", f2(bic) + " $"], ["Nakliye", f2(nk) + " $"]].concat(islem ? [["İşlem tutarı", f2(isl) + " $"]] : [])
+    };
+  }
+
+  function ofset(p) {
+    var b = p.bicak === "tahta" ? [40, 340, 25] : [50, 300, 0];
+    if (p.bicak === "manyetik_yeni") b = [50, 300, 20];
+    if (p.bicak === "manuel") b = [50, 300, p.bicakEur];
+    var haz = b[0], sabit = b[1], bicakEur = b[2];
+    var lak = p.lak, emb = p.emboss, sel = p.sel, yal = p.yaldiz, soft = sel === "soft";
+    var net = p.adet / p.yan * (p.boy + 3) / 1000;
+    var fire = sabit + (lak ? 20 : 0) + (emb ? 100 : 0) + (soft ? 100 : sel ? 50 : 0) + (yal ? 100 : 0);
+    var oran = 0.09 + 0.02 * ((emb ? 1 : 0) + (sel ? 1 : 0) + (yal ? 1 : 0));
+    var m2a = (net + fire + oran * net) * p.ue / 1000;
+    var netM2 = net * p.ue / 1000;
+    haz += (lak ? 5 : 0) + (sel ? 10 : 0) + (yal ? 10 : 0);
+    var mak = (haz + net / (yal ? 20 : 25)) / 60 * 51;
+    if (emb) mak += (p.adet / (p.alt * p.yan) / 2500 + 10 / 60) * 35;
+    var makine = r0(mak) * p.kur;
+    var mal = p.m2 + p.boya + (lak ? 0.003 * 9 : 0) + (soft ? 0.40 : sel ? 0.17 : 0) + (yal ? 0.26 : 0) + (emb ? 0.13 : 0);
+    var kl = p.klise + (yal ? 14 : 0) + (emb ? 10 : 0);
+    if (p.rpt) { kl = 0; bicakEur = 0; }
+    var nak = 7 * Math.max(1, Math.ceil(netM2 / 200));
+    var malz = m2a * mal * p.kur, klise = kl * p.kur, bic = bicakEur * p.kur, nk = nak * p.kur;
+    return {
+      makine: makine, diger: malz + klise + bic + nk,
+      rows: [["Net uzunluk", f2(net) + " m"], ["Üretim alanı", f2(m2a) + " m²"], ["Makine", f2(makine) + " $"],
+             ["Malzeme ve boya", f2(malz) + " $"], ["Klişe", f2(klise) + " $"], ["Bıçak", f2(bic) + " $"], ["Nakliye", f2(nk) + " $"]]
+    };
+  }
+
+  function dijital(p) {
+    var net = p.adet / p.yan * p.adim / 1000;
+    var fire = r0(150 + 0.05 * net + (p.emboss ? 100 : 0));
+    var m2a = (net + fire) * p.ue / 1000;
+    var netM2 = net * p.ue / 1000;
+    var mak = (p.adet / p.nup / 1200 + 20 / 60) * 35;
+    if (p.emboss) mak += (p.adet / (p.alt * p.yan) / 2500 + 10 / 60) * 35;
+    var makine = r0(mak) * p.kur;
+    var dij = Math.floor(12 + 0.35 * netM2 + 0.5);
+    var nak = 7 * Math.max(1, Math.ceil(netM2 / 200));
+    var mal = p.m2 + p.boya + (p.emboss ? 0.13 : 0);
+    var bicEur = p.rpt ? 0 : (p.bicak === "tahta" ? 25 : p.bicak === "manyetik" ? 0 : p.bicak === "manuel" ? p.bicakEur : 20);
+    var kliEur = p.emboss && !p.rpt ? 10 : 0;
+    var malz = m2a * mal * p.kur, dg = dij * p.kur, nk = nak * p.kur, bic = bicEur * p.kur, kli = kliEur * p.kur;
+    return {
+      makine: makine, diger: malz + dg + nk + bic + kli, minUsd: 100 * p.kur,
+      rows: [["Net uzunluk", f2(net) + " m"], ["Fire", fire + " m"], ["Üretim alanı", f2(m2a) + " m²"], ["Makine", f2(makine) + " $"],
+             ["Malzeme ve boya", f2(malz) + " $"], ["Dijital tutar", f2(dg) + " $"], ["Klişe", f2(kli) + " $"], ["Bıçak", f2(bic) + " $"], ["Nakliye", f2(nk) + " $"]]
+    };
+  }
+
+  /* ---------- girdileri oku, otomatik yerleşim ---------- */
+  function setAuto(id, val, dec) {
+    var el = $(id);
+    el.placeholder = (Math.round(val * Math.pow(10, dec)) / Math.pow(10, dec)).toString();
+    var v = parseFloat(el.value);
+    return isFinite(v) ? v : val;
+  }
+
+  function collect() {
+    var boy = num("boy"), en = num("en"), adet = num("adet");
+    if (!boy || !en || !adet || boy <= 0 || en <= 0 || adet <= 0) return null;
+    var maxdef = mode === "flekso" ? 270 : mode === "ofset" ? 280 : 320;
+    var maxw = setAuto("maxw", maxdef, 0);
+    var yanAuto, ueAuto, adimAuto, altAuto, kliseAuto, boyaAuto, nupAuto;
+    if (mode === "flekso") {
+      adimAuto = Math.ceil((boy + 3) / 3.175 - 1e-9) * 3.175;
+      yanAuto = Math.max(1, Math.floor((maxw - 9) / (en + 3)));
+      ueAuto = yanAuto * (en + 3) + 9;
+      altAuto = adimAuto < 100 ? 6 : 2;
+      boyaAuto = 0.080;
+    } else if (mode === "ofset") {
+      adimAuto = boy + 3;
+      yanAuto = Math.max(1, Math.floor((maxw - 12) / (en + 3)));
+      ueAuto = yanAuto * (en + 3) + 12;
+      altAuto = 4;
+      boyaAuto = 0.036;
+    } else {
+      adimAuto = boy + 4.056;
+      yanAuto = Math.max(1, Math.floor((maxw - 7) / (en + 3)));
+      ueAuto = yanAuto * (en + 3) + 7;
+      altAuto = Math.max(1, Math.floor(Math.max(1, Math.floor(218500 / ((en + 3) * (boy + 4.056)))) / yanAuto));
+      boyaAuto = 0.10;
+    }
+    if (isUC()) boyaAuto = mode === "flekso" ? 0.0816 : mode === "dijital" ? 0.102 : 0.036 * 1.02;
+    var yan = setAuto("yan", yanAuto, 0);
+    var ue = $("ue").value ? num("ue") : yan * (en + 3) + (mode === "flekso" ? 9 : mode === "ofset" ? 12 : 7);
+    $("ue").placeholder = (Math.round(ue * 10) / 10).toString();
+    var adim = setAuto("adim", adimAuto, 3);
+    var alt = setAuto("alt", altAuto, 0);
+    var boya = setAuto("boya", boyaAuto, 4);
+    nupAuto = Math.max(1, Math.floor(218500 / ((en + 3) * (boy + 4.056))));
+    var nup = setAuto("nup", nupAuto, 0);
+    var area = ue * adim / 100;
+    var kliseBase = mode === "ofset" ? 20 : Math.max(20, Math.round(33.5 + 0.078 * area));
+    kliseAuto = kliseBase;
+    var klise = setAuto("klise", kliseAuto, 0);
+    return {
+      adet: adet, boy: boy, en: en, m2: num("m2") || 0, carpan: num("carpan") || 1,
+      rpt: $("rpt").value === "1", bicak: $("bicak").value, bicakEur: Math.max(0, num("bicakMan") || 0), yan: yan, ue: ue, adim: adim, alt: alt, nup: nup,
+      klise: klise, boya: boya, kur: num("kur") || KUR_DEF
+    };
+  }
+
+  function compute() {
+    $("bicakManWrap").hidden = $("bicak").value !== "manuel";
+    var p = collect();
+    var notes = [];
+    if (!p) { $("total").textContent = "–"; $("unit").textContent = "Ölçü ve adet girin."; return; }
+    var r, title;
+    var ops = [];
+    if (mode === "flekso") {
+      var lak = $("lakF").value;
+      if (lak) ops.push(lak);
+      document.querySelectorAll("#optFlekso [data-op]").forEach(function (c) { if (c.checked) ops.push(c.dataset.op); });
+      p.ops = ops;
+      r = flekso(p);
+      var verified = ["emboss", "selefon", "soft", "soguk_yaldiz"];
+      var extra = ops.filter(function (o) { return ["lak", "mat_lak", "kismi_mat_lak"].indexOf(o) < 0; });
+      if (extra.length > 1 && !(extra.length === 3 && extra.indexOf("emboss") >= 0 && extra.indexOf("soft") >= 0 && extra.indexOf("soguk_yaldiz") >= 0))
+        notes.push("Birden fazla seçenek: yalnız emboss + soft touch + soğuk yaldız birleşimi ERP ile doğrulandı. Diğer birleşimler toplamsal tahmindir.");
+      if (ops.indexOf("yaldiz_ustu_kabartma") >= 0) notes.push("Yaldız üstü kabartma yalnız 25.000 adette görüldü.");
+      title = "Flekso" + (lak ? " · " + (lak === "lak" ? "tam UV lak" : lak === "mat_lak" ? "mat lak" : "kısmi mat lak") : " · laksız");
+    } else if (mode === "ofset") {
+      p.lak = $("lakO").value === "1";
+      p.emboss = $("oEmboss").checked; p.yaldiz = $("oYaldiz").checked; p.sel = $("oSel").value;
+      if (!p.lak && (p.emboss || p.yaldiz || p.sel)) notes.push("Ofsette seçenekler yalnız UV laklı doğrulandı.");
+      if ((p.emboss ? 1 : 0) + (p.yaldiz ? 1 : 0) + (p.sel ? 1 : 0) > 1) notes.push("Ofset seçenek birleşimleri toplamsal tahmindir.");
+      r = ofset(p);
+      title = "Ofset" + (p.lak ? " · tam UV lak" : " · laksız");
+    } else {
+      p.emboss = $("dEmboss").checked;
+      if (p.emboss) notes.push("Dijital emboss ERP'de görülmedi; flekso kurallarından türetilmiş kaba tahmindir.");
+      notes.push("Dijital tutar formülü yalnız iki adet noktasından çıkarıldı (1.000 ve 25.000). 28 baskı yerleşimi 65×110 dışında tahmindir.");
+      r = dijital(p);
+      title = "Dijital (HP Indigo)";
+    }
+    if (isUC() && mode !== "dijital") notes.push("Ultra clear: varsayılan olarak lak yok seçildi.");
+    function total(c) {
+      var t = (r.makine + 1.25 * r.diger) / (2 - c);
+      if (r.minUsd) t = Math.max(t, r.minUsd);
+      return r5(t, p.adet);
+    }
+    var t = total(p.carpan);
+    var mat = $("mat").selectedOptions[0].textContent.replace(/ [\d,]+$/, "");
+    $("title").textContent = title + " · " + mat + " · " + p.boy + "×" + p.en + " mm · " + p.adet.toLocaleString("tr-TR") + " adet" + (p.rpt ? " · RPT" : " · yeni iş");
+    $("total").textContent = f2(t) + " $";
+    $("unit").textContent = f5(t / p.adet) + " $ / adet · çarpan " + p.carpan.toString().replace(".", ",");
+    var tb = "<tr><td>Çarpan</td><td>Toplam $</td><td>Birim $</td></tr>";
+    [0.7, 0.8, 0.9, 1, 1.05, 1.1, 1.2].forEach(function (c) {
+      var x = total(c);
+      tb += "<tr><td>" + String(c).replace(".", ",") + "</td><td>" + f2(x) + "</td><td>" + f5(x / p.adet) + "</td></tr>";
+    });
+    $("carpanTbl").innerHTML = tb;
+    var h = num("hedef");
+    if (h && h > 0) {
+      var t1 = (r.makine + 1.25 * r.diger);
+      var c = 2 - t1 / (h * p.adet);
+      $("hedefOut").value = c.toFixed(4).replace(".", ",") + (c < 0 ? " (olmaz)" : "");
+    } else $("hedefOut").value = "";
+    var d = r.rows.concat([["Yönetim gideri (%25)", f2(0.25 * r.diger) + " $"], ["Toplam maliyet (çarpan 1 öncesi)", f2(r.makine + 1.25 * r.diger) + " $"]]);
+    $("dokum").innerHTML = d.map(function (x) { return "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>"; }).join("");
+    $("notes").innerHTML = notes.map(function (n) { return '<p class="hint">• ' + n + "</p>"; }).join("");
+  }
+
+  /* ---------- olaylar ---------- */
+  function applyMode() {
+    $("optFlekso").hidden = mode !== "flekso";
+    $("optOfset").hidden = mode !== "ofset";
+    $("optDijital").hidden = mode !== "dijital";
+    $("nupWrap").hidden = mode !== "dijital";
+    $("bicakWrap").hidden = false;
+    ["yan", "ue", "adim", "alt", "nup", "maxw", "klise", "boya"].forEach(function (id) { $(id).value = ""; });
+    if (mode === "dijital") { $("bicak").value = "manyetik_yeni"; }
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.m === mode ? "true" : "false"); });
+    compute();
+  }
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.addEventListener("click", function () { mode = b.dataset.m; applyMode(); });
+  });
+  $("mat").addEventListener("change", function () {
+    $("m2").value = $("mat").value;
+    if (isUC()) { $("lakF").value = ""; $("lakO").value = "0"; }
+    else { if ($("lakF").value === "") $("lakF").value = "lak"; if ($("lakO").value === "0") $("lakO").value = "1"; }
+    ["boya"].forEach(function (id) { $(id).value = ""; });
+    compute();
+  });
+  document.querySelectorAll("input, select").forEach(function (el) {
+    if (el.id === "mat") return;
+    el.addEventListener("input", compute);
+    el.addEventListener("change", compute);
+  });
+  applyMode();
+})();
+</script>
+</body>
+</html>
