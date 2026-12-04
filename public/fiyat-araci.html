@@ -111,13 +111,19 @@ details .grid { margin-top: 12px; }
       <label id="bicakWrap">Bıçak
         <select id="bicak">
           <option value="manyetik_yeni">Yeni manyetik 20 €</option>
+          <option value="manyetik_yeni25">Yeni manyetik 25 €</option>
           <option value="tahta">Tahta 25 €</option>
           <option value="manyetik">Mevcut bıçak 0 €</option>
-          <option value="manuel">Elle gir (€)</option>
+          <option value="manuel">Elle gir (manyetik, €)</option>
         </select>
       </label>
       <label id="bicakManWrap" hidden>Bıçak tutarı € <input id="bicakMan" type="number" inputmode="decimal" step="0.5" min="0" value="20"></label>
+      <label>Üretim eni mm (boş = otomatik) <input id="ue" type="number" inputmode="decimal"></label>
+      <label>Klişe € (boş = otomatik) <input id="klise" type="number" inputmode="decimal"></label>
+      <label>Euro kuru TL <input id="kurEur" type="number" inputmode="decimal" step="0.0001" value="55.0916"></label>
+      <label>Dolar kuru TL <input id="kurUsd" type="number" inputmode="decimal" step="0.0001" value="50.8851"></label>
     </div>
+    <p class="hint">Kurları ERP'den girin; bu cihazda hatırlanır. Üretim eni ve klişede gri değer tahmindir, ERP farklıysa üzerine yazın.</p>
 
     <h2>Seçenekler</h2>
     <div id="optFlekso">
@@ -162,14 +168,11 @@ details .grid { margin-top: 12px; }
       <summary>Yerleşim ve maliyet ayarları</summary>
       <div class="grid">
         <label>Yan yana <input id="yan" type="number" inputmode="numeric"></label>
-        <label>Üretim eni mm <input id="ue" type="number" inputmode="decimal"></label>
         <label>Boy adımı mm <input id="adim" type="number" inputmode="decimal" step="0.001"></label>
         <label>Serigraf alt alta <input id="alt" type="number" inputmode="numeric"></label>
         <label id="nupWrap" hidden>Indigo baskı adedi <input id="nup" type="number" inputmode="numeric"></label>
         <label>Maks. üretim eni mm <input id="maxw" type="number" inputmode="decimal"></label>
-        <label>Klişe € (4 renk) <input id="klise" type="number" inputmode="decimal"></label>
         <label>Boya €/m² <input id="boya" type="number" inputmode="decimal" step="0.001"></label>
-        <label>EUR → USD kuru <input id="kur" type="number" inputmode="decimal" step="0.0001" value="1.09966"></label>
       </div>
       <p class="hint">Boş bırakılan alanlar otomatik hesaplanır (gri değer). Yazarsanız sizin değeriniz geçer. Klişe tutarı alana göre tahmindir, ERP'de farklı olabilir.</p>
     </details>
@@ -201,9 +204,10 @@ details .grid { margin-top: 12px; }
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var mode = "flekso";
-  var KUR_DEF = 1.09966;
+  var KUR_DEF = 55.0916 / 50.8851;
+  function kurHesap() { var e = num("kurEur"), d = num("kurUsd"); return e > 0 && d > 0 ? e / d : KUR_DEF; }
 
-  var BICAK_F = { tahta: [40, 340, 25], manyetik: [50, 300, 0], manyetik_yeni: [50, 300, 20] };
+  var BICAK_F = { tahta: [40, 340, 25], manyetik: [50, 300, 0], manyetik_yeni: [50, 300, 20], manyetik_yeni25: [50, 300, 25] };
   var OPS = {
     lak: [5, 0, 0, 0.027, 0, 40],
     kismi_mat_lak: [10, 0, 0, 0.022, 0, 40],
@@ -259,6 +263,7 @@ details .grid { margin-top: 12px; }
   function ofset(p) {
     var b = p.bicak === "tahta" ? [40, 340, 25] : [50, 300, 0];
     if (p.bicak === "manyetik_yeni") b = [50, 300, 20];
+    if (p.bicak === "manyetik_yeni25") b = [50, 300, 25];
     if (p.bicak === "manuel") b = [50, 300, p.bicakEur];
     var haz = b[0], sabit = b[1], bicakEur = b[2];
     var lak = p.lak, emb = p.emboss, sel = p.sel, yal = p.yaldiz, soft = sel === "soft";
@@ -294,7 +299,7 @@ details .grid { margin-top: 12px; }
     var dij = Math.floor(12 + 0.35 * netM2 + 0.5);
     var nak = 7 * Math.max(1, Math.ceil(netM2 / 200));
     var mal = p.m2 + p.boya + (p.emboss ? 0.13 : 0);
-    var bicEur = p.rpt ? 0 : (p.bicak === "tahta" ? 25 : p.bicak === "manyetik" ? 0 : p.bicak === "manuel" ? p.bicakEur : 20);
+    var bicEur = p.rpt ? 0 : (p.bicak === "tahta" ? 25 : p.bicak === "manyetik" ? 0 : p.bicak === "manuel" ? p.bicakEur : p.bicak === "manyetik_yeni25" ? 25 : 20);
     var kliEur = p.emboss && !p.rpt ? 10 : 0;
     var malz = m2a * mal * p.kur, dg = dij * p.kur, nk = nak * p.kur, bic = bicEur * p.kur, kli = kliEur * p.kur;
     return {
@@ -355,7 +360,7 @@ details .grid { margin-top: 12px; }
     return {
       adet: adet, boy: boy, en: en, m2: num("m2") || 0, carpan: num("carpan") || 1,
       rpt: $("rpt").value === "1", bicak: $("bicak").value, bicakEur: Math.max(0, num("bicakMan") || 0), yan: yan, ue: ue, adim: adim, alt: alt, nup: nup,
-      klise: klise, boya: boya, kur: num("kur") || KUR_DEF
+      klise: klise, boya: boya, kur: kurHesap()
     };
   }
 
@@ -415,7 +420,7 @@ details .grid { margin-top: 12px; }
       var c = 2 - t1 / (h * p.adet);
       $("hedefOut").value = c.toFixed(4).replace(".", ",") + (c < 0 ? " (olmaz)" : "");
     } else $("hedefOut").value = "";
-    var d = r.rows.concat([["Yönetim gideri (%25)", f2(0.25 * r.diger) + " $"], ["Toplam maliyet (çarpan 1 öncesi)", f2(r.makine + 1.25 * r.diger) + " $"]]);
+    var d = r.rows.concat([["Yönetim gideri (%25)", f2(0.25 * r.diger) + " $"], ["Toplam maliyet (çarpan 1 öncesi)", f2(r.makine + 1.25 * r.diger) + " $"], ["Kur (EUR → USD)", p.kur.toFixed(6).replace(".", ",")]]);
     $("dokum").innerHTML = d.map(function (x) { return "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>"; }).join("");
     $("notes").innerHTML = notes.map(function (n) { return '<p class="hint">• ' + n + "</p>"; }).join("");
   }
@@ -446,6 +451,10 @@ details .grid { margin-top: 12px; }
     if (el.id === "mat") return;
     el.addEventListener("input", compute);
     el.addEventListener("change", compute);
+  });
+  ["kurEur", "kurUsd"].forEach(function (id) {
+    try { var v = localStorage.getItem("nakpack_" + id); if (v) $(id).value = v; } catch (e) {}
+    $(id).addEventListener("input", function () { try { localStorage.setItem("nakpack_" + id, $(id).value); } catch (e) {} });
   });
   applyMode();
 })();
