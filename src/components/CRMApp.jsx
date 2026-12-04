@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import PriceTool from "./PriceTool";
+import { attachSwipe } from "../lib/swipe";
 
 const COUNTRIES = [
   "Türkiye", "Almanya", "ABD", "İngiltere", "Fransa", "İtalya", "İspanya",
@@ -113,6 +114,7 @@ export default function CRMApp() {
   const [modal, setModal] = useState(null);
   const [editItem, setEditItem] = useState(null);
   const [sideOpen, setSideOpen] = useState(true);
+  useEffect(() => attachSwipe(document, setSideOpen), []);
   const [toast, setToast] = useState(null);
   const [expandedCustomer, setExpandedCustomer] = useState(null);
   const [selectedCustomers, setSelectedCustomers] = useState(new Set());
@@ -1052,7 +1054,7 @@ export default function CRMApp() {
   };
 
   // ==================== CALCULATOR ====================
-  const renderCalculator = () => <PriceTool />;
+  const renderCalculator = () => <PriceTool onSwipe={setSideOpen} />;
 
   const CustomerFormModal = () => {
     const [form, setForm] = useState(editItem); if (!form) return null; const upd = (k, v) => setForm({ ...form, [k]: v });
