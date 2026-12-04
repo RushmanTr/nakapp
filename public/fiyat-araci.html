@@ -91,8 +91,8 @@ details .grid { margin-top: 12px; }
   <section class="panel" aria-label="Girdiler">
     <h2>İş</h2>
     <div class="grid">
-      <label>Boy (sağdan sola) mm <input id="boy" type="number" inputmode="decimal" value="164"></label>
-      <label>En (yukarıdan aşağı) mm <input id="en" type="number" inputmode="decimal" value="124"></label>
+      <label>Boy (sağdan sola) mm <input id="boy" type="number" inputmode="decimal" value="124"></label>
+      <label>En (yukarıdan aşağı) mm <input id="en" type="number" inputmode="decimal" value="164"></label>
       <label>Adet <input id="adet" type="number" inputmode="numeric" value="10000"></label>
       <label>Çarpan <input id="carpan" type="number" inputmode="decimal" step="0.01" value="1"></label>
       <label>Malzeme
@@ -313,7 +313,9 @@ details .grid { margin-top: 12px; }
   }
 
   function collect() {
-    var boy = num("boy"), en = num("en"), adet = num("adet");
+    // Ekran: "Boy (sağdan sola)" = bobin eni yönü, "En (yukarıdan aşağı)" = akış yönü (ERP BOY x EN ile aynı).
+    // Modellerde en = bobin eni yönü, boy = akış yönü olduğu için burada çevrilir.
+    var en = num("boy"), boy = num("en"), adet = num("adet");
     if (!boy || !en || !adet || boy <= 0 || en <= 0 || adet <= 0) return null;
     var maxdef = mode === "flekso" ? 270 : mode === "ofset" ? 280 : 320;
     var maxw = setAuto("maxw", maxdef, 0);
@@ -398,7 +400,7 @@ details .grid { margin-top: 12px; }
     }
     var t = total(p.carpan);
     var mat = $("mat").selectedOptions[0].textContent.replace(/ [\d,]+$/, "");
-    $("title").textContent = title + " · " + mat + " · " + p.boy + "×" + p.en + " mm · " + p.adet.toLocaleString("tr-TR") + " adet" + (p.rpt ? " · RPT" : " · yeni iş");
+    $("title").textContent = title + " · " + mat + " · " + p.en + "×" + p.boy + " mm · " + p.adet.toLocaleString("tr-TR") + " adet" + (p.rpt ? " · RPT" : " · yeni iş");
     $("total").textContent = f2(t) + " $";
     $("unit").textContent = f5(t / p.adet) + " $ / adet · çarpan " + p.carpan.toString().replace(".", ",");
     var tb = "<tr><td>Çarpan</td><td>Toplam $</td><td>Birim $</td></tr>";
