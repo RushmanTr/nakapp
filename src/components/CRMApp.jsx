@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import PriceTool from "./PriceTool";
+import FirmTracker from "./FirmTracker";
 import { attachSwipe } from "../lib/swipe";
 
 const COUNTRIES = [
@@ -81,6 +82,7 @@ const inputStyle = { width: "100%", padding: "8px 12px", fontSize: 14, borderRad
 const NavIcon = ({ name, color }) => {
   const s = { width: 16, height: 16, fill: "none", stroke: color, strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
   const icons = {
+    firms: <svg viewBox="0 0 24 24" {...s}><path d="M3 21h18"/><path d="M5 21V4a1 1 0 011-1h8a1 1 0 011 1v17"/><path d="M15 9h3a1 1 0 011 1v11"/><path d="M8 7h4M8 11h4M8 15h4"/></svg>,
     dashboard: <svg viewBox="0 0 24 24" {...s}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>,
     customers: <svg viewBox="0 0 24 24" {...s}><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 014-4h6a4 4 0 014 4v2"/><path d="M16 3.13a4 4 0 010 7.75"/><path d="M21 21v-2a4 4 0 00-3-3.87"/></svg>,
     orders: <svg viewBox="0 0 24 24" {...s}><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>,
@@ -96,6 +98,7 @@ const NavIcon = ({ name, color }) => {
 
 const navItems = [
   { key: "dashboard", label: "Genel" },
+  { key: "firms", label: "Firma Takip" },
   { key: "customers", label: "Müşteriler" },
   { key: "orders", label: "Siparişler" },
   { key: "collections", label: "Tahsilat" },
@@ -1136,6 +1139,7 @@ export default function CRMApp() {
         <button type="button" aria-label="Menüyü aç" onClick={() => setSideOpen(true)} style={{ position: "fixed", top: "calc(env(safe-area-inset-top) + 8px)", left: 8, zIndex: 900, width: 38, height: 38, borderRadius: 8, border: "0.5px solid #3A3A3A", background: "#242424", color: "#E8E6DF", fontSize: 20, cursor: "pointer" }}>☰</button>
       )}
       <div style={{ flex: 1, minWidth: 0, padding: sideOpen ? "24px 28px" : "56px 12px 24px", overflow: "auto", maxWidth: 960 }}>
+        {page === "firms" && <FirmTracker />}
         {page === "dashboard" && renderDashboard()}
         {page === "customers" && renderCustomers()}
         {page === "orders" && renderOrders()}
